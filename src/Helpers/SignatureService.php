@@ -34,13 +34,36 @@ class SignatureService
         $data = md5($str, true);
         $signature = $this->encryptTripleDES($data, $this->apiKey);
 
-        // Log the generated signature
-        if (config('gatetopay.logging.enabled', true)) {
-            Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
-                ->info('Generated signature: '.$signature);
+        return $signature;
+    }
+
+    /**
+     * Verify that a signature received from GateToPay matches the given data.
+     *
+     * @param string $str
+     * @param string|null $signature
+     * @return bool
+     */
+    public function verify(string $str, ?string $signature): bool
+    {
+        if ($signature === null || $signature === '' || ! $this->hasValidKey()) {
+            return false;
         }
 
-        return $signature;
+        return hash_equals($this->generate($str), $signature);
+    }
+
+    /**
+     * Determine if the API key is at least 16 hex encoded bytes. An empty or
+     * malformed key still encrypts, but anyone could reproduce the result.
+     *
+     * @return bool
+     */
+    protected function hasValidKey(): bool
+    {
+        $key = str_replace('-', '', $this->apiKey);
+
+        return ctype_xdigit($key) && strlen($key) >= 32 && strlen($key) % 2 === 0;
     }
 
     /**

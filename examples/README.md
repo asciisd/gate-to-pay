@@ -143,8 +143,10 @@ curl -X POST \
 
 ## Security Considerations
 
-- **Signature Verification**: The webhook endpoint is protected by signature verification if enabled in your
-  configuration. This ensures that the webhook is genuinely from GateToPay.
+- **Signature Verification**: The webhook endpoint is protected by signature verification, which is on by
+  default. Requests with a missing or invalid `X-Signature` header are rejected with a 403 response, and so is every
+  request if your Trade API key is empty or malformed. Setting `GATE_TO_PAY_VERIFY_WEBHOOK_SIGNATURE=false` accepts
+  webhooks from anyone, so only use it for local testing.
 - **HTTPS**: Always use HTTPS for secure communication.
 - **Access Control**: Make sure your webhook URL is accessible from GateToPay's servers but protected from unauthorized
   access.
