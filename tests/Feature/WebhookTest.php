@@ -7,6 +7,7 @@ use ASCIISD\GateToPay\Events\WebhookReceived;
 use ASCIISD\GateToPay\Exceptions\GateToPayException;
 use ASCIISD\GateToPay\Helpers\SignatureService;
 use ASCIISD\GateToPay\Http\ApiClient;
+use ASCIISD\GateToPay\Services\GateToPayService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
@@ -171,4 +172,35 @@ it('does not write the signature to the log when an api request cannot connect',
     expect(fn () => (new ApiClient('https://example.test', 'key'))->request('GET', '/cards'))
         ->toThrow(GateToPayException::class);
     expect($logged->implode("\n"))->toContain('Timed out')->not->toContain('ABC123');
+});
+
+it('does not expose the signature through the exception of a failed api request', function () {
+    Http::fake(fn () => throw new ConnectionException('Timed out for https://example.test/cards?signature=ABC123&customerId=1'));
+
+    try {
+        (new ApiClient('https://example.test', 'key'))->request('GET', '/cards');
+        $this->fail('Expected GateToPayException was not thrown');
+    } catch (GateToPayException $e) {
+        expect((string) $e)->toContain('Timed out')->not->toContain('ABC123');
+    }
+});
+
+it('does not write credentials of a webhook request to the log', function () {
+    config()->set('gatetopay.debug', true);
+    $logged = captureGateToPayLog();
+
+    $this->call('POST', '/gatetopay/webhook?signature=SECRET-QUERY', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'PHP_AUTH_USER' => 'SECRET-USER',
+        'PHP_AUTH_PW' => 'SECRET-PASSWORD',
+    ], WEBHOOK_BODY);
+
+    expect($logged->implode("\n"))->toContain('webhook received')->not->toContain('SECRET');
+});
+
+it('explains that the api key is missing when an api request is made', function () {
+    useWebhookKey(null);
+
+    expect(fn () => app(GateToPayService::class)->getCustomerCards('1'))
+        ->toThrow(GateToPayException::class, 'API key is not configured');
 });
