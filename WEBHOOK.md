@@ -19,12 +19,13 @@ All webhook requests must include a signature for verification:
 
 - Add an `X-Signature` header to your HTTP request
 - Generate the signature using the same algorithm as used for API requests
-- The signature should be generated from the entire request body
+- The signature should be generated from the entire request body, exactly as sent
+- The signature is an uppercase hexadecimal string
 
 Example:
 
 ```
-X-Signature: 5a3f7d...
+X-Signature: 5A3F7D...
 ```
 
 ## Request Format
@@ -88,5 +89,5 @@ Our webhook endpoint will respond with:
 
 - **200 OK**: The webhook was successfully received and processed
 - **400 Bad Request**: The request was invalid (missing required fields)
-- **403 Forbidden**: Authentication failed (invalid signature)
+- **403 Forbidden**: Authentication failed (missing or invalid signature)
 - **500 Internal Server Error**: An error occurred while processing the webhook
