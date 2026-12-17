@@ -27,14 +27,14 @@ class GateToPayServiceProvider extends ServiceProvider
         // Register services
         $this->app->singleton(SignatureService::class, function ($app) {
             return new SignatureService(
-                config('gatetopay.trade_api.api_key')
+                (string) config('gatetopay.trade_api.api_key')
             );
         });
 
         $this->app->singleton('gatetopay.api.trade', function ($app) {
             return new ApiClient(
                 config('gatetopay.trade_api.base_url'),
-                config('gatetopay.trade_api.api_key'),
+                (string) config('gatetopay.trade_api.api_key'),
                 'APIKEY',
                 'GateToPay Trade API'
             );

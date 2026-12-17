@@ -2,7 +2,7 @@
 
 namespace ASCIISD\GateToPay\Helpers;
 
-use Illuminate\Support\Facades\Log;
+use ASCIISD\GateToPay\Exceptions\GateToPayException;
 
 class SignatureService
 {
@@ -22,19 +22,15 @@ class SignatureService
      *
      * @param string $str
      * @return string
+     * @throws GateToPayException
      */
     public function generate(string $str): string
     {
-        // Log the input data for signature generation
-        if (config('gatetopay.logging.enabled', true)) {
-            Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
-                ->info('Generating signature for data: '.$str);
+        if ($this->apiKey === '') {
+            throw new GateToPayException('The GateToPay Trade API key is not configured');
         }
 
-        $data = md5($str, true);
-        $signature = $this->encryptTripleDES($data, $this->apiKey);
-
-        return $signature;
+        return $this->encryptTripleDES(md5($str, true), $this->apiKey);
     }
 
     /**

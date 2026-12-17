@@ -21,6 +21,7 @@ All webhook requests must include a signature for verification:
 - Generate the signature using the same algorithm as used for API requests
 - The signature should be generated from the entire request body, exactly as sent
 - The signature is an uppercase hexadecimal string
+- Send all data in the JSON body; URL parameters are not covered by the signature and are ignored
 
 Example:
 

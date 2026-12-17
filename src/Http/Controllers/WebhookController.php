@@ -4,6 +4,7 @@ namespace ASCIISD\GateToPay\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use ASCIISD\GateToPay\Events\ProfileUpdated;
 use ASCIISD\GateToPay\Events\WebhookReceived;
@@ -42,7 +43,14 @@ class WebhookController extends Controller
             Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
                 ->info('GateToPay webhook received', [
                     'payload' => $this->sanitizeDataForLogging($request->all()),
-                    'headers' => $request->headers->all(),
+                    'headers' => Arr::except($request->headers->all(), [
+                        'x-signature',
+                        'cookie',
+                        'authorization',
+                        'php-auth-user',
+                        'php-auth-pw',
+                        'php-auth-digest',
+                    ]),
                 ]);
         }
 
@@ -60,11 +68,11 @@ class WebhookController extends Controller
             ], 403);
         }
 
-        // Process the webhook data
-        $data = $request->all();
-        
+        // The signature only covers the body, so nothing else may supply event data
+        $data = json_decode($request->getContent(), true);
+
         // Validate required fields
-        if (!isset($data['customerId'])) {
+        if (! is_array($data) || ! isset($data['customerId'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Missing required field: customerId'
@@ -123,6 +131,7 @@ class WebhookController extends Controller
             'cvv',
             'pin',
             'otp',
+            'signature',
         ];
 
         // Mask sensitive fields
