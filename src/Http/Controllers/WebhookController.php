@@ -46,21 +46,18 @@ class WebhookController extends Controller
                 ]);
         }
 
-        // Validate the webhook signature if provided
-        if ($request->header('X-Signature') && config('gatetopay.verify_webhook_signature', true)) {
-            $payload = $request->getContent();
-            $signature = $request->header('X-Signature');
-            
-            // Verify the signature
-            if (!$this->verifySignature($payload, $signature)) {
-                Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
-                    ->warning('GateToPay webhook signature verification failed');
-                
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Invalid signature'
-                ], 403);
-            }
+        // A missing signature is rejected just like a wrong one
+        if (config('gatetopay.verify_webhook_signature', true)
+            && ! $this->verifySignature($request->getContent(), $request->header('X-Signature'))) {
+            Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
+                ->warning('GateToPay webhook signature verification failed', [
+                    'signature_present' => filled($request->header('X-Signature')),
+                ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid signature'
+            ], 403);
         }
 
         // Process the webhook data
@@ -100,15 +97,12 @@ class WebhookController extends Controller
      * Verify the webhook signature.
      *
      * @param string $payload
-     * @param string $signature
+     * @param string|null $signature
      * @return bool
      */
     protected function verifySignature($payload, $signature)
     {
-        // Use the signature service to verify the signature
-        $expectedSignature = $this->signatureService->generate($payload);
-        
-        return hash_equals($expectedSignature, $signature);
+        return $this->signatureService->verify($payload, $signature);
     }
 
     /**
