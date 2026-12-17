@@ -198,7 +198,8 @@ class ApiClient
     protected function logError(string $message, ?string $trace = null): void
     {
         if ($this->loggingEnabled) {
-            $logData = ['message' => $message];
+            // Connection errors contain the full URL, including the signature
+            $logData = ['message' => preg_replace('/(signature=)[^&\s]+/i', '$1********', $message)];
 
             if ($trace) {
                 $logData['trace'] = $trace;
@@ -227,6 +228,7 @@ class ApiClient
             'cvv',
             'pin',
             'otp',
+            'signature',
         ];
 
         // Mask sensitive fields
