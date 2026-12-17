@@ -43,7 +43,14 @@ class WebhookController extends Controller
             Log::channel(config('gatetopay.logging.channel', 'gatetopay'))
                 ->info('GateToPay webhook received', [
                     'payload' => $this->sanitizeDataForLogging($request->all()),
-                    'headers' => Arr::except($request->headers->all(), ['x-signature', 'cookie', 'authorization']),
+                    'headers' => Arr::except($request->headers->all(), [
+                        'x-signature',
+                        'cookie',
+                        'authorization',
+                        'php-auth-user',
+                        'php-auth-pw',
+                        'php-auth-digest',
+                    ]),
                 ]);
         }
 
@@ -124,6 +131,7 @@ class WebhookController extends Controller
             'cvv',
             'pin',
             'otp',
+            'signature',
         ];
 
         // Mask sensitive fields

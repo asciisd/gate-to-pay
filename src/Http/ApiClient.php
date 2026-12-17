@@ -115,11 +115,14 @@ class ApiClient
 
             return $this->handleResponse($response);
         } catch (Exception $e) {
-            $this->logError($e->getMessage(), $e->getTraceAsString());
+            // Connection errors contain the full URL, including the signature
+            $message = preg_replace('/(signature=)[^&\s]+/i', '$1********', $e->getMessage());
+
+            $this->logError($message, $e->getTraceAsString());
             throw new GateToPayException(
-                "Error communicating with {$this->clientName}: ".$e->getMessage(),
+                "Error communicating with {$this->clientName}: ".$message,
                 $e->getCode(),
-                $e
+                $message === $e->getMessage() ? $e : null
             );
         }
     }
@@ -198,8 +201,7 @@ class ApiClient
     protected function logError(string $message, ?string $trace = null): void
     {
         if ($this->loggingEnabled) {
-            // Connection errors contain the full URL, including the signature
-            $logData = ['message' => preg_replace('/(signature=)[^&\s]+/i', '$1********', $message)];
+            $logData = ['message' => $message];
 
             if ($trace) {
                 $logData['trace'] = $trace;
